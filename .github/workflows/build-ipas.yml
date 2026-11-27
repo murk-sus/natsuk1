@@ -31,17 +31,15 @@ jobs:
           rm -rf "$THEOS"
           git clone --depth=1 --recursive https://github.com/theos/theos.git "$THEOS"
 
-          # SDKs — theos may ship an empty sdks dir; replace with real content
           rm -rf "$THEOS/sdks"
           git clone --depth=1 https://github.com/theos/sdks.git "$THEOS/sdks"
 
-          # Darwin tools (clang/ld64/ldid) for Ubuntu 24.04
           mkdir -p "$THEOS/toolchain/linux/iphone"
-          curl -fsSL "https://github.com/kabiroberai/darwin-tools-linux/releases/download/v2.4.0/darwin-tools-linux-ubuntu2404.tar.xz" \
-            -o /tmp/darwin-tools.tar.xz
-          tar -xJf /tmp/darwin-tools.tar.xz -C "$THEOS/toolchain/linux/iphone" --strip-components=1
+          curl -fsSL "https://github.com/kabiroberai/darwin-tools-linux/releases/download/v2.4.0/darwin-tools-ubuntu24.04.tar.gz" \
+            -o /tmp/darwin-tools.tar.gz
+          tar -xzf /tmp/darwin-tools.tar.gz -C "$THEOS/toolchain/linux/iphone" --strip-components=1
 
-          if [ ! -x "$THEOS/toolchain/linux/iphone/bin/ldid" ]; then
+          if [ ! -x "$THEOS/toolchain/linux/iphone/bin/ldid" ] && [ ! -x "$THEOS/toolchain/linux/iphone/ldid" ]; then
             curl -fsSL -o /tmp/ldid \
               "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_linux_x86_64"
             chmod +x /tmp/ldid
@@ -49,9 +47,15 @@ jobs:
             mv /tmp/ldid "$THEOS/toolchain/linux/iphone/bin/ldid"
           fi
 
-          echo "PATH=$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH" >> $GITHUB_ENV
+          # Prefer bin/ layout; some tarballs unpack flat
+          if [ -d "$THEOS/toolchain/linux/iphone/bin" ]; then
+            echo "PATH=$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH" >> $GITHUB_ENV
+          else
+            echo "PATH=$THEOS/bin:$THEOS/toolchain/linux/iphone:$PATH" >> $GITHUB_ENV
+          fi
+
           echo "--- toolchain ---"
-          ls -la "$THEOS/toolchain/linux/iphone/bin" | head -25
+          find "$THEOS/toolchain/linux/iphone" -maxdepth 2 -type f | head -30
           echo "--- sdks ---"
           ls "$THEOS/sdks" | head -15
 
