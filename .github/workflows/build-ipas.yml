@@ -1,0 +1,86 @@
+name: Build IPAs
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'F1OOB-PoC/**'
+      - 'FastPoC/**'
+      - 'XMLFuzz/**'
+      - '.github/workflows/build-ipas.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Theos
+        uses: beerpiss/theos-action@v1
+        with:
+          cache: true
+
+      - name: Install ldid
+        run: |
+          sudo apt-get update -qq
+          # ldid often comes with Theos toolchain; ensure binary exists
+          if [ ! -x "$THEOS/toolchain/linux/iphone/bin/ldid" ] && [ ! -x "/usr/local/bin/ldid" ]; then
+            curl -sL -o /tmp/ldid https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_linux_x86_64 || true
+            if [ -f /tmp/ldid ]; then
+              chmod +x /tmp/ldid
+              sudo mv /tmp/ldid /usr/local/bin/ldid
+            fi
+          fi
+          which ldid || echo "ldid not in PATH — Makefile may still find Theos copy"
+
+      - name: Build F1OOB-PoC
+        working-directory: F1OOB-PoC
+        run: |
+          export THEOS="${THEOS:-$GITHUB_WORKSPACE/theos}"
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
+          make clean || true
+          make ipa
+          ls -la *.ipa .theos/ipa/Payload 2>/dev/null || true
+
+      - name: Build FastPoC (AGXReconnect)
+        working-directory: FastPoC
+        run: |
+          export THEOS="${THEOS:-$GITHUB_WORKSPACE/theos}"
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
+          make clean || true
+          make ipa
+          # normalize name if Makefile produces different artifact
+          if [ -f AGXReconnect.ipa ]; then mv AGXReconnect.ipa AGXReconnect-unsigned.ipa; fi
+          if [ -f FastPoC.ipa ]; then mv FastPoC.ipa AGXReconnect-unsigned.ipa; fi
+          ls -la *.ipa 2>/dev/null || true
+
+      - name: Build XMLFuzz
+        working-directory: XMLFuzz
+        run: |
+          export THEOS="${THEOS:-$GITHUB_WORKSPACE/theos}"
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
+          make clean || true
+          make ipa
+          ls -la *.ipa 2>/dev/null || true
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          cp -v F1OOB-PoC/*.ipa out/ 2>/dev/null || true
+          cp -v FastPoC/*.ipa out/ 2>/dev/null || true
+          cp -v XMLFuzz/*.ipa out/ 2>/dev/null || true
+          # also from .theos if make ipa left them only there
+          find F1OOB-PoC FastPoC XMLFuzz -name '*.ipa' -exec cp -v {} out/ \; 2>/dev/null || true
+          ls -la out/
+          test "$(ls -A out 2>/dev/null)" || (echo "No IPA produced" && exit 1)
+
+      - name: Upload unsigned IPAs
+        uses: actions/upload-artifact@v4
+        with:
+          name: natsuk1-unsigned-ipas-${{ github.run_number }}
+          path: out/*.ipa
+          retention-days: 14
+          if-no-files-found: error
