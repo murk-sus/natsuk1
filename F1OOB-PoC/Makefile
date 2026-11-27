@@ -1,5 +1,5 @@
 THEOS ?= /opt/theos
-LDID ?= /usr/local/bin/ldid
+LDID ?= ldid
 TARGET := iphone:clang:latest:14.0
 ARCHS := arm64
 
@@ -10,7 +10,7 @@ F1OOBPoC_FILES := main.m
 F1OOBPoC_RESOURCE_FILES := Info.plist
 F1OOBPoC_FRAMEWORKS := UIKit Foundation IOKit IOSurface Metal
 F1OOBPoC_CFLAGS := -fobjc-arc -O2 -Wall -Wno-unused-variable -Wno-unused-function
-F1OOBPoC_LDFLAGS := -fuse-ld=/usr/bin/ld64.lld -Wl,-platform_version,ios,14.0,14.0
+F1OOBPoC_LDFLAGS := -Wl,-platform_version,ios,14.0,14.0
 F1OOBPoC_CODESIGN_FLAGS := -Sentitlements.plist
 
 include $(THEOS)/makefiles/application.mk
