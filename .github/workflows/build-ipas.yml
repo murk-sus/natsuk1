@@ -21,7 +21,8 @@ jobs:
       - name: Install deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential curl git perl unzip xz-utils libxml2-utils pkg-config libssl-dev
+          sudo apt-get install -y -qq build-essential curl git perl unzip xz-utils libxml2-utils pkg-config libssl-dev \
+            libblocksruntime-dev libblocksruntime0 || true
 
       - name: Install Theos + toolchain
         run: |
@@ -40,7 +41,6 @@ jobs:
           tar -xJf /tmp/swift-tc.tar.xz -C "$THEOS/toolchain"
 
           TC_BIN="$THEOS/toolchain/linux/iphone/bin"
-          TC_LIB="$THEOS/toolchain/linux/iphone/lib"
           test -x "$TC_BIN/clang" || { echo "clang missing"; find "$THEOS/toolchain" -name clang | head; exit 1; }
 
           curl -fsSL "https://github.com/kabiroberai/darwin-tools-linux/releases/download/v2.4.0/darwin-tools-ubuntu22.04.tar.gz" \
@@ -53,22 +53,29 @@ jobs:
             chmod +x "$TC_BIN/$base"
           done
 
+          # Collect every directory that holds shared libs (BlocksRuntime lives in host or iphone lib)
+          LIBPATHS=$(find "$THEOS/toolchain" -type f -name 'libBlocksRuntime.so*' -printf '%h\n' 2>/dev/null | sort -u | tr '\n' ':')
+          LIBPATHS+=$(find "$THEOS/toolchain" -type d -name lib -printf '%p:' 2>/dev/null)
+          LIBPATHS+="/usr/lib/x86_64-linux-gnu:/usr/lib"
+          echo "LD_LIBRARY_PATH=${LIBPATHS}${LD_LIBRARY_PATH:-}" >> $GITHUB_ENV
           echo "PATH=$THEOS/bin:$TC_BIN:$PATH" >> $GITHUB_ENV
-          # libBlocksRuntime.so lives next to the toolchain
-          echo "LD_LIBRARY_PATH=$TC_LIB:${LD_LIBRARY_PATH:-}" >> $GITHUB_ENV
-          # also host copy under linux/host if present
-          if [ -d "$THEOS/toolchain/linux/host/lib" ]; then
-            echo "LD_LIBRARY_PATH=$THEOS/toolchain/linux/host/lib:$TC_LIB" >> $GITHUB_ENV
-          fi
+
+          # If still missing, symlink any found .so into TC_BIN parent lib
+          mkdir -p "$THEOS/toolchain/linux/iphone/lib"
+          find "$THEOS/toolchain" -type f -name 'libBlocksRuntime.so*' 2>/dev/null | head -3 | while read so; do
+            cp -n "$so" "$THEOS/toolchain/linux/iphone/lib/" || true
+            sudo cp -n "$so" /usr/lib/ || true
+          done
 
           echo "clang: $($TC_BIN/clang --version | head -1)"
           find "$THEOS/toolchain" -name 'libBlocksRuntime*' | head
-          ls "$TC_BIN" | head -15
+          ldconfig -p 2>/dev/null | grep -i blocks || true
 
       - name: Build F1OOB-PoC
         working-directory: F1OOB-PoC
         run: |
           set -e
+          export LD_LIBRARY_PATH
           make clean || true
           make ipa
           ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
@@ -77,6 +84,7 @@ jobs:
         working-directory: FastPoC
         run: |
           set -e
+          export LD_LIBRARY_PATH
           make clean || true
           make ipa
           ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
@@ -85,6 +93,7 @@ jobs:
         working-directory: XMLFuzz
         run: |
           set -e
+          export LD_LIBRARY_PATH
           make clean || true
           make ipa
           ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
