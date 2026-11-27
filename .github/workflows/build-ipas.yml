@@ -11,58 +11,71 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 60
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Theos
-        uses: beerpiss/theos-action@v1
-        with:
-          cache: true
-
-      - name: Show Theos env
+      - name: Install deps
         run: |
-          echo "THEOS=$THEOS"
-          ls -la "$THEOS" || true
-          ls "$THEOS/sdks" 2>/dev/null | head -20 || echo "no sdks dir yet"
-          which ldid || ls "$THEOS/bin" 2>/dev/null || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential curl git perl unzip xz-utils libxml2-utils \
+            pkg-config libssl-dev
+
+      - name: Install Theos
+        run: |
+          set -e
+          export THEOS=$HOME/theos
+          echo "THEOS=$THEOS" >> $GITHUB_ENV
+          git clone --depth=1 --recursive https://github.com/theos/theos.git "$THEOS"
+
+          # SDKs
+          git clone --depth=1 https://github.com/theos/sdks.git "$THEOS/sdks"
+
+          # Darwin tools (clang/ld64/ldid) for Ubuntu 24.04
+          mkdir -p "$THEOS/toolchain/linux/iphone"
+          curl -sL "https://github.com/kabiroberai/darwin-tools-linux/releases/download/v2.4.0/darwin-tools-linux-ubuntu2404.tar.xz" \
+            -o /tmp/darwin-tools.tar.xz
+          tar -xJf /tmp/darwin-tools.tar.xz -C "$THEOS/toolchain/linux/iphone" --strip-components=1
+
+          # Ensure ldid is available
+          if [ ! -x "$THEOS/toolchain/linux/iphone/bin/ldid" ]; then
+            curl -sL -o /tmp/ldid \
+              "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_linux_x86_64"
+            chmod +x /tmp/ldid
+            mkdir -p "$THEOS/toolchain/linux/iphone/bin"
+            mv /tmp/ldid "$THEOS/toolchain/linux/iphone/bin/ldid"
+          fi
+
+          echo "PATH=$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH" >> $GITHUB_ENV
+          ls -la "$THEOS/toolchain/linux/iphone/bin" | head -20
+          ls "$THEOS/sdks" | head -15
 
       - name: Build F1OOB-PoC
         working-directory: F1OOB-PoC
         run: |
           set -e
-          export PATH="$THEOS/bin:$PATH"
           make clean || true
           make ipa
-          ls -la *.ipa 2>/dev/null || find . -name '*.ipa' -ls
+          ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
 
       - name: Build FastPoC
         working-directory: FastPoC
         run: |
           set -e
-          export PATH="$THEOS/bin:$PATH"
           make clean || true
           make ipa
-          # normalize names
-          for f in *.ipa; do
-            case "$f" in
-              *AGX*|*Reconnect*) mv -f "$f" AGXReconnect-unsigned.ipa ;;
-              *FastPoC*) mv -f "$f" AGXReconnect-unsigned.ipa ;;
-            esac
-          done 2>/dev/null || true
-          ls -la *.ipa 2>/dev/null || find . -name '*.ipa' -ls
+          ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
 
       - name: Build XMLFuzz
         working-directory: XMLFuzz
         run: |
           set -e
-          export PATH="$THEOS/bin:$PATH"
           make clean || true
           make ipa
-          ls -la *.ipa 2>/dev/null || find . -name '*.ipa' -ls
+          ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
 
       - name: Collect artifacts
         run: |
