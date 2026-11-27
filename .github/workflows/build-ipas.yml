@@ -34,49 +34,30 @@ jobs:
           rm -rf "$THEOS/sdks"
           git clone --depth=1 https://github.com/theos/sdks.git "$THEOS/sdks"
 
-          # Full Swift/clang toolchain (includes clang, ld64, etc.)
-          mkdir -p "$THEOS/toolchain/linux"
+          # Archive root is "linux/iphone/..." → extract into $THEOS/toolchain
+          mkdir -p "$THEOS/toolchain"
           curl -fsSL "https://github.com/kabiroberai/swift-toolchain-linux/releases/download/v2.3.0/swift-5.8-ubuntu22.04.tar.xz" \
             -o /tmp/swift-tc.tar.xz
-          tar -xJf /tmp/swift-tc.tar.xz -C "$THEOS/toolchain/linux"
+          tar -xJf /tmp/swift-tc.tar.xz -C "$THEOS/toolchain"
 
-          # Prefer standard Theos layout: toolchain/linux/iphone
-          if [ -d "$THEOS/toolchain/linux/iphone" ]; then
-            TC_BIN="$THEOS/toolchain/linux/iphone/bin"
-          elif [ -d "$THEOS/toolchain/linux/swift" ]; then
-            # some archives unpack as linux/swift
-            ln -sfn "$THEOS/toolchain/linux/swift" "$THEOS/toolchain/linux/iphone" || true
-            TC_BIN="$THEOS/toolchain/linux/iphone/bin"
-          else
-            # find clang
-            CLANG=$(find "$THEOS/toolchain/linux" -name clang -type f | head -1)
-            echo "found clang at $CLANG"
-            TC_ROOT=$(dirname "$(dirname "$CLANG")")
-            ln -sfn "$TC_ROOT" "$THEOS/toolchain/linux/iphone"
-            TC_BIN="$THEOS/toolchain/linux/iphone/bin"
-          fi
+          TC_BIN="$THEOS/toolchain/linux/iphone/bin"
+          test -x "$TC_BIN/clang" || { echo "clang missing"; find "$THEOS/toolchain" -name clang | head; exit 1; }
 
-          # Overlay darwin-tools (ldid, updated cctools) if present
+          # Overlay darwin-tools (ldid)
           curl -fsSL "https://github.com/kabiroberai/darwin-tools-linux/releases/download/v2.4.0/darwin-tools-ubuntu22.04.tar.gz" \
             -o /tmp/darwin-tools.tar.gz
           mkdir -p /tmp/darwin-tools
           tar -xzf /tmp/darwin-tools.tar.gz -C /tmp/darwin-tools
-          # copy bins over
           find /tmp/darwin-tools -type f -executable | while read f; do
             base=$(basename "$f")
-            dest="$TC_BIN/$base"
-            mkdir -p "$(dirname "$dest")"
-            cp -f "$f" "$dest"
-            chmod +x "$dest"
+            cp -f "$f" "$TC_BIN/$base"
+            chmod +x "$TC_BIN/$base"
           done
 
           echo "PATH=$THEOS/bin:$TC_BIN:$PATH" >> $GITHUB_ENV
-          echo "--- clang ---"
-          ls -la "$TC_BIN/clang" 2>/dev/null || find "$THEOS/toolchain" -name 'clang' | head
-          echo "--- ldid ---"
-          ls -la "$TC_BIN/ldid" 2>/dev/null || which ldid || true
-          echo "--- sdks ---"
-          ls "$THEOS/sdks" | head -12
+          echo "clang: $($TC_BIN/clang --version | head -1)"
+          ls "$TC_BIN" | head -20
+          ls "$THEOS/sdks" | head -10
 
       - name: Build F1OOB-PoC
         working-directory: F1OOB-PoC
