@@ -21,28 +21,28 @@ jobs:
       - name: Install deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential curl git perl unzip xz-utils libxml2-utils \
-            pkg-config libssl-dev
+          sudo apt-get install -y -qq build-essential curl git perl unzip xz-utils libxml2-utils pkg-config libssl-dev
 
       - name: Install Theos
         run: |
           set -e
           export THEOS=$HOME/theos
           echo "THEOS=$THEOS" >> $GITHUB_ENV
+          rm -rf "$THEOS"
           git clone --depth=1 --recursive https://github.com/theos/theos.git "$THEOS"
 
-          # SDKs
+          # SDKs — theos may ship an empty sdks dir; replace with real content
+          rm -rf "$THEOS/sdks"
           git clone --depth=1 https://github.com/theos/sdks.git "$THEOS/sdks"
 
           # Darwin tools (clang/ld64/ldid) for Ubuntu 24.04
           mkdir -p "$THEOS/toolchain/linux/iphone"
-          curl -sL "https://github.com/kabiroberai/darwin-tools-linux/releases/download/v2.4.0/darwin-tools-linux-ubuntu2404.tar.xz" \
+          curl -fsSL "https://github.com/kabiroberai/darwin-tools-linux/releases/download/v2.4.0/darwin-tools-linux-ubuntu2404.tar.xz" \
             -o /tmp/darwin-tools.tar.xz
           tar -xJf /tmp/darwin-tools.tar.xz -C "$THEOS/toolchain/linux/iphone" --strip-components=1
 
-          # Ensure ldid is available
           if [ ! -x "$THEOS/toolchain/linux/iphone/bin/ldid" ]; then
-            curl -sL -o /tmp/ldid \
+            curl -fsSL -o /tmp/ldid \
               "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_linux_x86_64"
             chmod +x /tmp/ldid
             mkdir -p "$THEOS/toolchain/linux/iphone/bin"
@@ -50,7 +50,9 @@ jobs:
           fi
 
           echo "PATH=$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH" >> $GITHUB_ENV
-          ls -la "$THEOS/toolchain/linux/iphone/bin" | head -20
+          echo "--- toolchain ---"
+          ls -la "$THEOS/toolchain/linux/iphone/bin" | head -25
+          echo "--- sdks ---"
           ls "$THEOS/sdks" | head -15
 
       - name: Build F1OOB-PoC
