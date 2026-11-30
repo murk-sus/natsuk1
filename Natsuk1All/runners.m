@@ -125,8 +125,9 @@ void run_all(void)
             unsigned long long si[4] = { qslot, 0, 1, 0x40 };
             unsigned long long so[2] = { 0xdeadbeefULL, 0 };
             k = sel_call(uc, 25, si, 4, ents, 0x40, so, 1);
+            /* tag is const char* — use %s, not %@ */
             log_write(@"sel25 %s a=%u b=%u c=%u att=%u kr=%x status=%llx",
-                      [NSString stringWithUTF8String:tests[i].tag],
+                      tests[i].tag,
                       tests[i].a, tests[i].b, tests[i].c, tests[i].att,
                       (unsigned)k, so[0]);
         }
