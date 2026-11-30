@@ -8,7 +8,7 @@ include $(THEOS)/makefiles/common.mk
 APPLICATION_NAME := Natsuk1All
 Natsuk1All_FILES := main.m runners.m logger.m
 Natsuk1All_RESOURCE_FILES := Info.plist
-Natsuk1All_FRAMEWORKS := UIKit Foundation IOKit IOSurface Metal
+Natsuk1All_FRAMEWORKS := UIKit Foundation IOKit
 Natsuk1All_CFLAGS := -fobjc-arc -O2 -Wall -Wno-unused-variable -Wno-unused-function
 Natsuk1All_LDFLAGS := -Wl,-platform_version,ios,14.0,14.0
 Natsuk1All_CODESIGN_FLAGS := -Sentitlements.plist

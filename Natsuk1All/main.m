@@ -27,13 +27,13 @@
     [vc.view addSubview:top];
 
     UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(16, 48, b.size.width - 32, 28)];
-    title.text = @"Natsuk1All";
+    title.text = @"GPUSubmit";
     title.textColor = [UIColor whiteColor];
     title.font = [UIFont systemFontOfSize:22 weight:UIFontWeightSemibold];
     [top addSubview:title];
 
     UILabel *sub = [[UILabel alloc] initWithFrame:CGRectMake(16, 80, b.size.width - 32, 40)];
-    sub.text = @"GPUSubmit · reconnect · F1OOB · XML target\none shot, logs below";
+    sub.text = @"IOGPU sel6 → 14 → 24 → 12 → 25\nv496 chain only";
     sub.textColor = [UIColor colorWithWhite:0.7 alpha:1];
     sub.font = [UIFont systemFontOfSize:13];
     sub.numberOfLines = 2;
@@ -42,7 +42,7 @@
     self.runBtn = [UIButton buttonWithType:UIButtonTypeSystem];
     self.runBtn.frame = CGRectMake(24, topH - 72, b.size.width - 48, 52);
     self.runBtn.backgroundColor = [UIColor colorWithRed:0.15 green:0.55 blue:0.25 alpha:1];
-    [self.runBtn setTitle:@"RUN ALL" forState:UIControlStateNormal];
+    [self.runBtn setTitle:@"RUN" forState:UIControlStateNormal];
     [self.runBtn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
     self.runBtn.titleLabel.font = [UIFont systemFontOfSize:18 weight:UIFontWeightBold];
     self.runBtn.layer.cornerRadius = 10;
@@ -55,7 +55,7 @@
     self.logView.backgroundColor = [UIColor blackColor];
     self.logView.textColor = [UIColor greenColor];
     self.logView.font = [UIFont monospacedSystemFontOfSize:10 weight:UIFontWeightRegular];
-    self.logView.text = @"ready. tap RUN ALL.";
+    self.logView.text = @"ready. tap RUN.";
     self.logView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [vc.view addSubview:self.logView];
     ui_set_view(self.logView);
@@ -75,7 +75,7 @@
         @autoreleasepool { run_all(); }
         dispatch_async(dispatch_get_main_queue(), ^{
             self.runBtn.enabled = YES;
-            [self.runBtn setTitle:@"RUN ALL" forState:UIControlStateNormal];
+            [self.runBtn setTitle:@"RUN" forState:UIControlStateNormal];
             self.runBtn.backgroundColor = [UIColor colorWithRed:0.15 green:0.55 blue:0.25 alpha:1];
         });
     });

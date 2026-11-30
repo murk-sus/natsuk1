@@ -1,13 +1,18 @@
-# Natsuk1All
+# Natsuk1All / GPUSubmit
 
-One IPA, one button. Sequential:
-1. GPUSubmit — IOGPU sel6/14/24/12/25
-2. AGX reconnect cycles (F1 surface + sel8)
-3. F1OOB compact — AGX map + Metal cross-object write proof
-4. XML/IOGPU finite probes
+Only the IOGPU user-client submit chain from the original paste (`jb_poc.m` probe496_new / v496):
 
-Log fills the bottom 60% of the screen and is written to Documents/Natsuk1All/run-*.log
+```
+IOServiceMatching("IOGPU") → open type=1
+sel6  qcreate
+sel14 vniodesc
+sel24 attach
+sel12 newres × types 0..3
+sel25 submit matrix (C0, A1–A8)
+```
+
+One button. Log in bottom 60% + Documents/Natsuk1All/run-*.log
 
 ```bash
-cd Natsuk1All && make ipa
+make ipa
 ```
