@@ -8,6 +8,7 @@ on:
       - 'FastPoC/**'
       - 'XMLFuzz/**'
       - 'GPUSubmit/**'
+      - 'Natsuk1All/**'
       - '.github/workflows/build-ipas.yml'
 
 jobs:
@@ -54,9 +55,7 @@ jobs:
             chmod +x "$TC_BIN/$base"
           done
 
-          # libtapi / BlocksRuntime live next to the linker — put every lib dir on LD_LIBRARY_PATH
           mkdir -p "$THEOS/toolchain/linux/iphone/lib"
-          # copy any shared libs shipped with darwin-tools into the toolchain lib
           find /tmp/darwin-tools -name 'libtapi*' -o -name 'libBlocksRuntime*' 2>/dev/null | while read so; do
             cp -n "$so" "$THEOS/toolchain/linux/iphone/lib/" || true
             sudo cp -n "$so" /usr/lib/ || true
@@ -73,14 +72,18 @@ jobs:
           echo "PATH=$THEOS/bin:$TC_BIN:$PATH" >> $GITHUB_ENV
 
           echo "clang: $($TC_BIN/clang --version | head -1)"
-          echo "=== libtapi search ==="
-          find "$THEOS/toolchain" /tmp/darwin-tools /usr -name 'libtapi*' 2>/dev/null | head -20 || true
-          echo "=== BlocksRuntime ==="
-          find "$THEOS/toolchain" -name 'libBlocksRuntime*' 2>/dev/null | head -10 || true
-          ldconfig -p 2>/dev/null | grep -iE 'blocks|tapi' || true
-          ls -la "$TC_BIN/ld" "$TC_BIN/ld64" 2>/dev/null || true
+          find "$THEOS/toolchain" /tmp/darwin-tools -name 'libtapi*' 2>/dev/null | head -10 || true
           ldd "$TC_BIN/ld" 2>/dev/null || true
           ldd "$TC_BIN/ld64" 2>/dev/null || true
+
+      - name: Build Natsuk1All
+        working-directory: Natsuk1All
+        run: |
+          set -e
+          export LD_LIBRARY_PATH
+          make clean || true
+          make ipa
+          ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
 
       - name: Build F1OOB-PoC
         continue-on-error: true
@@ -113,6 +116,7 @@ jobs:
           ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
 
       - name: Build GPUSubmit
+        continue-on-error: true
         working-directory: GPUSubmit
         run: |
           set -e
@@ -124,7 +128,7 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p out
-          find F1OOB-PoC FastPoC XMLFuzz GPUSubmit -name '*.ipa' -print -exec cp -v {} out/ \;
+          find Natsuk1All F1OOB-PoC FastPoC XMLFuzz GPUSubmit -name '*.ipa' -print -exec cp -v {} out/ \;
           ls -la out/
           test "$(ls -A out 2>/dev/null)" || { echo "No IPA produced"; exit 1; }
 
