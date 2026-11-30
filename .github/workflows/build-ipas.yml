@@ -7,6 +7,7 @@ on:
       - 'F1OOB-PoC/**'
       - 'FastPoC/**'
       - 'XMLFuzz/**'
+      - 'GPUSubmit/**'
       - '.github/workflows/build-ipas.yml'
 
 jobs:
@@ -98,10 +99,19 @@ jobs:
           make ipa
           ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
 
+      - name: Build GPUSubmit
+        working-directory: GPUSubmit
+        run: |
+          set -e
+          export LD_LIBRARY_PATH
+          make clean || true
+          make ipa
+          ls -la *.ipa 2>/dev/null || find . -name '*.ipa'
+
       - name: Collect artifacts
         run: |
           mkdir -p out
-          find F1OOB-PoC FastPoC XMLFuzz -name '*.ipa' -print -exec cp -v {} out/ \;
+          find F1OOB-PoC FastPoC XMLFuzz GPUSubmit -name '*.ipa' -print -exec cp -v {} out/ \;
           ls -la out/
           test "$(ls -A out 2>/dev/null)" || { echo "No IPA produced"; exit 1; }
 
